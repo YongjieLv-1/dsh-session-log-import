@@ -28,7 +28,7 @@ dsh --profile web   # 重启生效
 ### 从 GitHub（源码安装）
 
 ```bash
-dsh plugin --profile web add github:<your-org>/dsh-session-log-import
+dsh plugin --profile web add github:YongjieLv-1/dsh-session-log-import
 ```
 
 pnpm ≥10 首次从 git 安装会拒绝运行 `prepare` 脚本，按 `dsh` 的提示把包名加入 profile 的 `pnpm-workspace.yaml` 的 `allowBuilds` 后重跑即可（本项目 `prepare` 只做产物完整性校验，不执行任何网络/编译代码）。

@@ -10,7 +10,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/<your-org>/dsh-session-log-import.git"
+    "url": "git+https://github.com/YongjieLv-1/dsh-session-log-import.git"
   },
   "exports": {
     ".": {
