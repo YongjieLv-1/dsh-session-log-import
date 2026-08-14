@@ -1,102 +1,106 @@
+<p align="right">
+  <a href="./README.zh.md">中文</a> | <strong>English</strong>
+</p>
+
 # dsh-session-log-import
 
-把 DeepSeek Harness 的 **会话日志导出 ZIP**（官方 "Session log" 导出按钮生成的归档）导入回本地会话存储的插件。导入后会话出现在会话列表中、可直接继续对话，子 Session 与附件（图片）一并恢复。
+Import DeepSeek Harness **session-log export ZIPs** (archives produced by the official "Session log" export button) back into the local session store. Imported sessions appear in the session list and are immediately resumable; sub-sessions and attachments (images) are restored along with them.
 
-纯外挂实现：不修改 DSH 核心。host 半注册一个精确路由 `POST /api/session.import`，浏览器半注入会话头部按钮 + 拖拽对话框。
+Pure add-on: no changes to the DSH core. The host half registers one exact route `POST /api/session.import`; the browser half injects a Session Header button plus a drag-and-drop dialog.
 
-## 功能
+## Features
 
-- **根会话 + 子 Session + 附件全量导入**：`session.jsonl`（或 `.zstd`）作为根日志，`subagents/<id>/session.jsonl[.zstd]` 作为子会话，`media/<attachmentId>.<ext>` 作为附件，全部经官方 `SessionPersistence.create` + `append` 与 `attachments.saveImage` 重编码。
-- **拖拽 / 选择文件上传**：会话头部 "Import log" 按钮打开对话框，可拖入 ZIP 或点选。
-- **工作目录可指定**：默认填当前会话目录，可改为任意本地目录（`X-Import-Cwd` 请求头），跨机导入不会触发 `SessionCwdConflict`。
-- **路径规范化**：`f:/dir/`、`F:\dir` 等统一为小写盘符 + 反斜杠，避免同一项目因大小写/分隔符差异被重复建目录。
-- **导入后列表自动刷新**。
-- **重复导入防护**：导入前预检所有会话 id，已存在则整体拒绝（`DUPLICATE_SESSION`），不留半成品。
-- **安全解压 + 体积限制**：解压后单条目 ≤ 256 MiB、总解压 ≤ 512 MiB，防 zip bomb 与内存耗尽。
-- **结构化错误码**：`DUPLICATE_SESSION` / `UNSUPPORTED_VERSION` / `MISSING_ROOT_LOG` / `BAD_ARCHIVE` / `EXPAND_LIMIT` / `INVALID_LOG`，浏览器半映射为中英文；`MISSING_ROOT_LOG` 附带 ZIP 实际条目名辅助诊断。
-- **中英双语**：对话框与错误文案随界面语言切换。
+- **Full import: root session + sub-sessions + attachments** — `session.jsonl` (or `.zstd`) as the root log, `subagents/<id>/session.jsonl[.zstd]` as sub-sessions, `media/<attachmentId>.<ext>` as attachments — all re-encoded through the official `SessionPersistence.create` + `append` and `attachments.saveImage` paths.
+- **Drag-and-drop / file picker** — the Session Header "Import log" button opens a dialog; drop a ZIP or choose one.
+- **Target workspace configurable** — defaults to the current session's cwd, editable to any local directory (via the `X-Import-Cwd` header), so cross-machine imports never hit `SessionCwdConflict`.
+- **Path normalization** — `f:/dir/`, `F:\dir` and similar forms are unified to lowercase drive + backslash, avoiding duplicate project directories from casing/separator differences.
+- **Automatic list refresh** after import.
+- **Duplicate-import guard** — every session id is pre-checked; any existing id rejects the whole archive (`DUPLICATE_SESSION`), leaving no partial state.
+- **Safe unpacking with size limits** — per-entry ≤ 256 MiB, total ≤ 512 MiB after decompression; zip-bomb and memory protection.
+- **Structured error codes** — `DUPLICATE_SESSION` / `UNSUPPORTED_VERSION` / `MISSING_ROOT_LOG` / `BAD_ARCHIVE` / `EXPAND_LIMIT` / `INVALID_LOG`, mapped to localized copy in the browser; `MISSING_ROOT_LOG` also lists the ZIP's actual entries for diagnosis.
+- **Bilingual UI** — dialog and error copy follow the interface language (zh/en).
 
-## 安装
+## Installation
 
-### 从 npm（发布后）
+### From npm (after publishing)
 
 ```bash
 dsh plugin --profile web add dsh-session-log-import
-dsh --profile web   # 重启生效
+dsh --profile web   # restart to activate
 ```
 
-### 从 GitHub（源码安装）
+### From GitHub (source install)
 
 ```bash
 dsh plugin --profile web add github:YongjieLv-1/dsh-session-log-import
 ```
 
-pnpm ≥10 首次从 git 安装会拒绝运行 `prepare` 脚本，按 `dsh` 的提示把包名加入 profile 的 `pnpm-workspace.yaml` 的 `allowBuilds` 后重跑即可（本项目 `prepare` 只做产物完整性校验，不执行任何网络/编译代码）。
+pnpm ≥10 refuses to run a git dependency's `prepare` script on first install; follow the `dsh` hint and add the package to `allowBuilds` in the profile's `pnpm-workspace.yaml`, then re-run. This package's `prepare` only validates artifact integrity — it executes no network or compilation code.
 
-### 手动（本地开发）
+### Manual (local development)
 
 ```bash
-# 1. 把整个目录放进 profile 的 node_modules（Cordis 从这里解析裸导入）
+# 1. Put the whole directory under the profile's node_modules (Cordis resolves bare specifiers from here)
 cp -r dsh-session-log-import "$HOME/.dsh/profiles/node_modules/"
 
-# 2. 在 profile 的 cordis.patch.yml 里挂载
+# 2. Mount it in the profile's cordis.patch.yml
 # - insert:
 #     - id: session-log-import
 #       name: 'dsh-session-log-import'
 
-# 3. 重启 web profile
+# 3. Restart the web profile
 ```
 
-> host 半（`lib/index.js`）改动需重启 web profile；浏览器半（`lib/client.js`）改动刷新页面即可。
+> Host-half (`lib/index.js`) changes require a web-profile restart; browser-half (`lib/client.js`) changes only need a page refresh.
 
-## 使用
+## Usage
 
-1. 打开任一会话，点头部 **Import log** 按钮。
-2. 对话框里确认/修改目标工作目录（默认当前会话目录）。
-3. 把导出的 ZIP 拖入虚线区，或点 **选择文件…**。
-4. 完成后会话出现在列表里；点开即可继续对话，图片附件正常显示。
+1. Open any session and click the **Import log** button in its header.
+2. Confirm or edit the target workspace directory (defaults to the current session's cwd).
+3. Drop the exported ZIP onto the dashed area, or click **Choose file…**.
+4. When done, the session appears in the list; open it to continue the conversation, images included.
 
-> 若导入的会话 id 已存在于本机（如之前导入过），会被拒绝并提示先恢复原会话。ZIP 内的 `cwd` 仅当未指定目标目录时才被采用。
+> If the imported session id already exists locally (e.g. a previous import), the import is refused with a hint to resume the existing session instead. The ZIP's own `cwd` is used only when no target directory is specified.
 
-## 本地测试导入（本机必撞重复）
+## Testing an import locally (duplicates are expected)
 
-本机会话导出的 ZIP 保留原 id，导入必然触发 `DUPLICATE_SESSION` 防护。要看到成功路径，用附带工具改 id 再导入（只改 header 行，不触碰其余内容）：
+ZIPs exported from local sessions keep their original id, so importing them locally always trips the `DUPLICATE_SESSION` guard. To exercise the success path, rewrite the id with the bundled tool (it touches only the header line, never the rest of the file):
 
 ```bash
 node tools/rewrite-session-id.mjs session.zip session-copy-001 session-copy.zip
 ```
 
-然后拖入 `session-copy.zip` 即可。
+Then drop `session-copy.zip` into the dialog.
 
-## 结构
+## Structure
 
 ```
 dsh-session-log-import/
-├── package.json             # dsh.bundle + dsh.client 声明（官方插件格式）
-├── cordis.patch.yml         # bundle patch：安装后自动挂载插件行
-├── scripts/prepare.mjs      # pnpm prepare 钩子：产物完整性校验
+├── package.json             # dsh.bundle + dsh.client manifests (official plugin format)
+├── cordis.patch.yml         # bundle patch: mounts the plugin row on install
+├── scripts/prepare.mjs      # pnpm prepare hook: artifact integrity check
 ├── tools/
-│   └── rewrite-session-id.mjs  # 安全改 id 工具（本地测试用）
+│   └── rewrite-session-id.mjs  # safe id-rewrite tool (local testing)
 ├── lib/
-│   ├── index.js             # host 半：/api/session.import 路由、解析、重编码
-│   ├── client.js            # 浏览器半：会话头部按钮、对话框、拖拽
-│   ├── invariant.js         # 断言工具
-│   └── types/               # TypeScript 声明
+│   ├── index.js             # host half: /api/session.import route, parse, re-encode
+│   ├── client.js            # browser half: header button, dialog, drag-and-drop
+│   ├── invariant.js         # assertion helpers
+│   └── types/               # TypeScript declarations
 └── README.md
 ```
 
-## 边界与限制
+## Limitations
 
-- 单次导入一个 ZIP；批量请多次导入。
-- 解压全内存（有上限），超大归档（>100 MiB 压缩）建议分多次导出。
-- ZIP 内引用媒体若字节损坏，跳过该附件并告警，成功摘要提示跳过数量。
-- host 半依赖 `ctx.sessionPersistence` / `ctx.attachments` / `ctx.webServer` / `ctx.logger`——DSH web profile 标准服务。
+- One ZIP per import; import repeatedly for batches.
+- Decompression is in-memory (bounded); for very large archives (> 100 MiB compressed) prefer exporting in parts.
+- If a referenced media file is corrupt, that attachment is skipped with a warning, and the success summary reports the skipped count.
+- The host half depends on `ctx.sessionPersistence` / `ctx.attachments` / `ctx.webServer` / `ctx.logger` — standard DSH web-profile services.
 
-## 开发
+## Development
 
-- 修改 `lib/client.js` 后**刷新浏览器**即可（bundle 按磁盘内容提供）。
-- 修改 `lib/index.js` 后需**重启 web profile**（host 模块不热载）。
-- 本包无编译步骤：浏览器半是手写的 `window.__ModuleLoader__.load` 工厂，依赖与官方导出 bundle 相同的种子模块（`react`、`@deepseek-ai/dsh-client-runtime/client` 等）。`npm run prepare` 做安装时完整性校验。
+- After editing `lib/client.js`, **refresh the browser** (the bundle is served from disk).
+- After editing `lib/index.js`, **restart the web profile** (host modules do not hot-reload).
+- No compile step: the browser half is a hand-written `window.__ModuleLoader__.load` factory depending on the same seed modules as the official export bundle (`react`, `@deepseek-ai/dsh-client-runtime/client`, …). `npm run prepare` runs an install-time integrity check.
 
 ## License
 
