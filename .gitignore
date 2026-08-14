@@ -1,0 +1,15 @@
+# Dependencies / build
+node_modules/
+*.tgz
+*.zip
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Logs / temp
+*.log
+tmp/

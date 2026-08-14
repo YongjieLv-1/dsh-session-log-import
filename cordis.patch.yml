@@ -1,0 +1,8 @@
+# dsh-session-log-import bundle layer.
+#
+# Applied when a profile lists this package in `dsh.profile.bundles`
+# (e.g. after `dsh plugin --profile web add dsh-session-log-import`).
+# Mounts the plugin row the Loader resolves from this package by name.
+- insert:
+    - id: session-log-import
+      name: 'dsh-session-log-import'
