@@ -4,7 +4,7 @@ Thanks for your interest in `dsh-session-log-import`! PRs and issues are welcome
 
 ## Getting started
 
-- **Bug reports / feature ideas** → open an [issue](https://github.com/YongjieLv-1/dsh-session-log-import/issues).
+- **Bug reports / feature ideas** → open an [issue](https://github.com/YongjieLv-code/dsh-session-log-import/issues).
 - **Code changes** → fork, branch, commit, open a PR against `main`.
 
 ## Development notes

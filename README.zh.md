@@ -42,7 +42,7 @@
 dsh plugin --profile web add dsh-session-log-import
 
 # 或从 GitHub
-dsh plugin --profile web add github:YongjieLv-1/dsh-session-log-import
+dsh plugin --profile web add github:YongjieLv-code/dsh-session-log-import
 
 # 重启生效
 dsh --profile web
@@ -121,4 +121,4 @@ dsh-session-log-import/
 
 ## 📄 License
 
-[MIT](./LICENSE) — Copyright © 2026 [YongjieLv-1](https://github.com/YongjieLv-1)
+[MIT](./LICENSE) — Copyright © 2026 [YongjieLv-code](https://github.com/YongjieLv-code)
